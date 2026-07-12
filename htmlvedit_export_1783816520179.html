@@ -1,0 +1,72 @@
+"use client";
+import { createClient } from "@/lib/supabase/client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export default function AuthPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [msg, setMsg] = useState("");
+  const supabase = createClient();
+  const router = useRouter();
+
+  const handleEmailAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsg("");
+    if (isSignUp) {
+      const { error } = await supabase.auth.signUp({ email, password });
+      if (error) setMsg(`❌ ${error.message}`);
+      else setMsg("✉️ نامەکا پشتڕاستکردنێ بۆ ئیمەیڵێ تە هاتە فرێکرن.");
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setMsg(`❌ ${error.message}`);
+      else router.push("/");
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="absolute top-1/4 right-1/4 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl -z-10" />
+      <div className="absolute bottom-1/4 left-1/4 w-64 h-64 bg-indigo-500/10 rounded-full blur-3xl -z-10" />
+
+      <div className="glass-card rounded-3xl p-8 w-full max-w-md border border-white/10">
+        <h2 className="text-3xl font-black mb-2 text-center bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">
+          {isSignUp ? "تۆماربوونا نوو" : "بخێر بێی پڕۆژەی"}
+        </h2>
+        <p className="text-center text-xs text-slate-400 mb-6">پلاتفۆرمی فێربوونا زمانان ب AI</p>
+        
+        <form onSubmit={handleEmailAuth} className="space-y-4">
+          <input
+            type="email"
+            placeholder="ئیمەیڵ"
+            required
+            className="w-full p-3.5 rounded-xl bg-slate-900/6 border border-slate-800 focus:border-cyan-500 focus:outline-none text-sm transition"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <input
+            type="password"
+            placeholder="پاسۆرد"
+            required
+            className="w-full p-3.5 rounded-xl bg-slate-900/6 border border-slate-800 focus:border-cyan-500 focus:outline-none text-sm transition"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          
+          {msg && <p className="text-xs text-center font-medium p-2 bg-white/5 rounded-lg text-slate-300">{msg}</p>}
+
+          <button type="submit" className="w-full bg-gradient-to-r from-cyan-500 to-indigo-500 hover:from-cyan-400 hover:to-indigo-400 text-slate-950 py-3.5 rounded-xl font-bold text-sm shadow-lg shadow-cyan-500/10 transition duration-300">
+            {isSignUp ? "دروستکرنا ئەکاونتی" : "چوونە ژوورێ"}
+          </button>
+        </form>
+
+        <div className="mt-6 text-center">
+          <button onClick={() => setIsSignUp(!isSignUp)} className="text-xs text-cyan-400 hover:underline">
+            {isSignUp ? "ئەکاونت هەیە؟ بچو د ژوور دا" : "ئەکاونت نینە؟ دروست بکە"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

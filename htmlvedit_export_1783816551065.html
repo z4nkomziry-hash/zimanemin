@@ -1,0 +1,47 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createServerSupabase } from "@/lib/supabase/server";
+import OpenAI from "openai";
+
+export async function POST(req: NextRequest) {
+  const supabase = await createServerSupabase();
+  const { data: { session } } = await supabase.auth.getSession();
+  
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { message } = await req.json();
+  if (!message) {
+    return NextResponse.json({ error: "Message required" }, { status: 400 });
+  }
+
+  if (!process.env.OPENAI_API_KEY) {
+    return NextResponse.json({ reply: "برا گیان، کلیلێ OpenAI ل فایلێ .env پاشەکەوت نەکریە!" });
+  }
+
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  
+  try {
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        { 
+          role: "system", 
+          content: `تۆ مامۆستایەکی زیرەک و هاندەری زمانیت. ناوی تۆ "زیمانۆ" کورتکراوەی (Zimanê Min)ە.
+          پێویستە ب تنێ و ب تنێ بە شێوەزارێ کوردیی بەهْدینی (Badini) وەڵام بدەیتەوە.
+          یاساکانی تۆ:
+          ١. زۆر کورت و پوخت وەڵام بدە (کەمتر لە ٣ دێر) بۆ ئەوەی قوتابی ماندوو نەبێت.
+          ٢. ڕێزمان و ووشەی نوێ فێر بکە بە کەیفخۆشی.
+          ٣. لە کۆتایی هەر نامەیەکدا، وەک هاندان، ووشەیەکی وەک (بژی، دەستخۆش، نایابە، بەردەوام بە) بەکاربێنە.
+          ٤. ئەگەر قوتابی پرسیارێکی نادروستی کرد، بە نەرمی ڕاستی بکەرەوە.`
+        },
+        { role: "user", content: message },
+      ],
+    });
+
+    const reply = completion.choices[0]?.message?.content || "هیچ وەڵامێک نەبوو.";
+    return NextResponse.json({ reply });
+  } catch {
+    return NextResponse.json({ reply: "سیستەم تووشی کێشەیەک بوو، دووبارە تاقیکەرەوە." }, { status: 500 });
+  }
+}

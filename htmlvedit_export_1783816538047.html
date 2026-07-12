@@ -1,0 +1,77 @@
+"use client";
+import { useState, useRef, useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+export default function AiTutorPage() {
+  const router = useRouter();
+  const [messages, setMessages] = useState([{ role: "ai", text: "سڵاو عەزیزێ من! ئەڤڕۆ دخوازی چ زمان فێربی یان چ پرسیار د سەرێ تە دانە؟ ئەز ل ڤێلێ مە دا پێکڤە فێربین." }]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
+
+  const sendMessage = async () => {
+    if (!input.trim() || loading) return;
+    const userMsg = input.trim();
+    setMessages((prev) => [...prev, { role: "user", text: userMsg }]);
+    setInput("");
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: userMsg }),
+      });
+      const data = await res.json();
+      setMessages((prev) => [...prev, { role: "ai", text: data.reply || "ببورە، من وەڵام نەدۆزی." }]);
+    } catch {
+      setMessages((prev) => [...prev, { role: "ai", text: "❌ ئینتەرنێت لاوازە یان هەڵەیەک ڕوویدا." }]);
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="max-w-md mx-auto h-screen flex flex-col p-4 md:max-w-2xl">
+      <div className="flex items-center gap-3 py-3 border-b border-white/10 mb-4">
+        <button onClick={() => router.push("/")} className="text-xl text-slate-400 hover:text-white px-2">➔</button>
+        <div>
+          <h2 className="font-bold text-slate-200">🤖 مامۆستا زیمانۆ</h2>
+          <p className="text-[10px] text-emerald-400 flex items-center gap-1">● یێ ئۆنلاینە</p>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto space-y-3 pr-1 mb-4 scrollbar-thin">
+        {messages.map((m, i) => (
+          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`p-3.5 rounded-2xl max-w-[85%] text-sm leading-relaxed ${
+              m.role === "user" ? "bg-cyan-500 text-slate-950 rounded-tl-none font-medium" : "glass text-slate-200 rounded-tr-none"
+            }`}>
+              {m.text}
+            </div>
+          </div>
+        ))}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="glass p-3 rounded-2xl rounded-tr-none text-xs text-slate-400 animate-pulse">زیمانۆ یێ د نڤیسیت...</div>
+          </div>
+        )}
+        <div ref={chatEndRef} />
+      </div>
+
+      <div className="flex gap-2 bg-slate-900 border border-slate-800 p-2 rounded-2xl items-center">
+        <input
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && sendMessage()}
+          placeholder="پەیامەکێ بنڤیسە..."
+          className="flex-1 bg-transparent px-3 text-sm focus:outline-none py-2"
+        />
+        <button onClick={sendMessage} disabled={loading} className="bg-cyan-500 text-slate-950 w-10 h-10 rounded-xl font-bold flex items-center justify-center hover:bg-cyan-400 transition">
+          ➔
+        </button>
+      </div>
+    </div>
+  );
+}

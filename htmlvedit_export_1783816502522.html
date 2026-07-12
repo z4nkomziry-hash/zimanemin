@@ -1,0 +1,90 @@
+"use client";
+import { createClient } from "@/lib/supabase/client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+export default function DashboardClient({ user, initialProfile }: any) {
+  const router = useRouter();
+  const supabase = createClient();
+  const [xp, setXp] = useState(initialProfile?.xp || 0);
+  const [level, setLevel] = useState(initialProfile?.level || 1);
+  const [loading, setLoading] = useState(false);
+
+  const addXP = async (amount: number) => {
+    if (loading) return;
+    setLoading(true);
+    const newXp = xp + amount;
+    const newLevel = Math.floor(newXp / 100) + 1;
+    
+    setXp(newXp);
+    setLevel(newLevel);
+
+    await supabase.from("profiles").upsert({
+      id: user.id,
+      xp: newXp,
+      level: newLevel,
+      updated_at: new Date(),
+    });
+    setLoading(false);
+  };
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    router.push("/auth");
+  };
+
+  return (
+    <div className="max-w-md mx-auto p-4 pt-8 md:max-w-2xl">
+      <div className="flex justify-between items-center mb-8">
+        <h1 className="text-2xl font-extrabold bg-gradient-to-r from-cyan-400 to-indigo-400 bg-clip-text text-transparent">
+          🌐 Zimanê Min
+        </h1>
+        <button onClick={handleSignOut} className="bg-red-500/20 text-red-400 hover:bg-red-500/30 px-4 py-1.5 rounded-full text-xs font-semibold transition border border-red-500/30">
+          دەرکەوتن
+        </button>
+      </div>
+
+      <div className="glass-card rounded-3xl p-6 mb-6 relative overflow-hidden">
+        <div className="absolute top-0 left-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -z-10" />
+        <h2 className="text-xl font-bold mb-1 text-slate-200">بخێر هاتی، {user.email?.split("@")[0]}!</h2>
+        <p className="text-sm text-slate-400 mb-4">ئامادەی بۆ فێربوونا پەیڤێن نوو؟</p>
+        
+        <div className="flex justify-between text-sm font-medium mb-1">
+          <span className="text-cyan-400">ئاستێ {level}</span>
+          <span className="text-slate-400">{xp % 100} / 100 XP</span>
+        </div>
+        <div className="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-700">
+          <div
+            className="bg-gradient-to-r from-cyan-400 to-indigo-500 h-full rounded-full transition-all duration-500"
+            style={{ width: `${(xp % 100)}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        <button
+          onClick={() => router.push("/ai-tutor")}
+          className="glass hover:bg-white/10 p-5 rounded-2xl text-right flex items-center justify-between group transition duration-300"
+        >
+          <div className="text-right">
+            <h3 className="font-bold text-lg text-slate-200">🤖 مامۆستایێ هۆشمەند (AI)</h3>
+            <p className="text-xs text-slate-400 mt-1">ب شێوەزارێ بەهدینی دەست ب ئاخفتنێ بکە</p>
+          </div>
+          <span className="text-2xl group-hover:translate-x-[-4px] transition-transform">←</span>
+        </button>
+
+        <button
+          onClick={() => addXP(10)}
+          disabled={loading}
+          className="glass hover:bg-white/10 p-5 rounded-2xl text-right flex items-center justify-between group transition duration-300"
+        >
+          <div className="text-right">
+            <h3 className="font-bold text-lg text-slate-200">📚 دەستپێکرنا وانەکێ</h3>
+            <p className="text-xs text-slate-400 mt-1">خۆ تاقی بکە و پۆینتان کۆمبکە (+10 XP)</p>
+          </div>
+          <span className="text-2xl text-emerald-400">+10 XP</span>
+        </button>
+      </div>
+    </div>
+  );
+}
